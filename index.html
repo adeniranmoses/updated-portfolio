@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Moses Dev — Mobile App Developer</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+
+  <style>
+    /* ─── DESIGN TOKENS ─────────────────────────────── */
+    :root {
+      --bg:        #080b12;
+      --bg2:       #0d1220;
+      --surface:   #111827;
+      --border:    rgba(255,255,255,0.07);
+      --accent:    #00e5ff;
+      --accent2:   #7c3aed;
+      --accent3:   #f59e0b;
+      --text:      #e8eaf0;
+      --muted:     #64748b;
+      --font-head: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    /* ─── BASE ───────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 1rem;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ─── SCROLLBAR ──────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+
+    /* ─── NOISE OVERLAY ──────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: .5;
+    }
+
+    /* ─── CURSOR DOT ─────────────────────────────────── */
+    #cursor {
+      position: fixed;
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10000;
+      transform: translate(-50%,-50%);
+      transition: transform .1s, width .25s, height .25s, background .25s;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1.5px solid rgba(0,229,255,.45);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%,-50%);
+      transition: transform .18s ease, width .3s, height .3s, opacity .3s;
+    }
+
+    /* ─── NAVBAR ─────────────────────────────────────── */
+    #mainNav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 1000;
+      padding: 1.1rem 0;
+      transition: background .4s, padding .4s, backdrop-filter .4s;
+    }
+    #mainNav.scrolled {
+      background: rgba(8,11,18,.85);
+      backdrop-filter: blur(18px);
+      padding: .7rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .navbar-brand {
+      font-family: var(--font-head);
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fff !important;
+      letter-spacing: -.02em;
+    }
+    .navbar-brand span { color: var(--accent); }
+    .nav-link {
+      font-family: var(--font-head);
+      font-size: .85rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted) !important;
+      transition: color .25s;
+      padding: .4rem .9rem !important;
+      position: relative;
+    }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: .9rem; right: .9rem;
+      height: 1.5px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transition: transform .3s ease;
+    }
+    .nav-link:hover, .nav-link.active { color: #fff !important; }
+    .nav-link:hover::after, .nav-link.active::after { transform: scaleX(1); }
+
+    .btn-hire {
+      font-family: var(--font-head);
+      font-size: .8rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: .5rem 1.4rem;
+      border-radius: 100px;
+      background: transparent;
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      transition: background .25s, color .25s;
+    }
+    .btn-hire:hover { background: var(--accent); color: #000; }
+
+    /* ─── HERO ───────────────────────────────────────── */
+    #hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      position: relative;
+      padding-top: 6rem;
+      overflow: hidden;
+    }
+
+    /* Animated grid bg */
+    #hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      animation: gridPan 20s linear infinite;
+    }
+    @keyframes gridPan {
+      from { background-position: 0 0; }
+      to   { background-position: 60px 60px; }
+    }
+
+    /* Glow orbs */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      pointer-events: none;
+      animation: orb-float 8s ease-in-out infinite;
+    }
+    .orb-1 {
+      width: 600px; height: 600px;
+      top: -15%; left: -10%;
+      background: radial-gradient(circle, rgba(124,58,237,.25), transparent 70%);
+      animation-delay: 0s;
+    }
+    .orb-2 {
+      width: 500px; height: 500px;
+      bottom: -10%; right: -8%;
+      background: radial-gradient(circle, rgba(0,229,255,.2), transparent 70%);
+      animation-delay: -4s;
+    }
+    @keyframes orb-float {
+      0%,100% { transform: translateY(0) scale(1); }
+      50%      { transform: translateY(-40px) scale(1.05); }
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-head);
+      font-size: .8rem;
+      font-weight: 600;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      margin-bottom: 1.5rem;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      width: 32px; height: 1.5px;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .hero-title {
+      font-family: var(--font-head);
+      font-size: clamp(2.4rem, 5.5vw, 5.8rem);
+      font-weight: 300;
+      line-height: 1.08;
+      letter-spacing: -.03em;
+      color: #fff;
+    }
+    .hero-title .line { overflow: hidden; display: block; }
+    .hero-title .inner { display: block; animation: slideUp .9s cubic-bezier(.16,1,.3,1) both; }
+    .hero-title .inner-2 { animation-delay: .12s; }
+    .hero-title .inner-3 { animation-delay: .24s; }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+
+    .hero-title .grad {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    @media (max-width: 768px) {
+      .hero-title { font-size: clamp(2rem, 9vw, 3rem); line-height: 1.1; }
+    }
+    @media (max-width: 400px) {
+      .hero-title { font-size: 1.9rem; }
+    }
+
+    .hero-desc {
+      font-size: 1.15rem;
+      font-weight: 300;
+      color: var(--muted);
+      max-width: 480px;
+      margin: 1.8rem 0 2.5rem;
+      animation: fadeUp .9s .45s cubic-bezier(.16,1,.3,1) both;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      animation: fadeUp .9s .6s cubic-bezier(.16,1,.3,1) both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn-primary-custom {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: .9rem;
+      letter-spacing: .05em;
+      padding: .85rem 2.2rem;
+      border-radius: 100px;
+      background: var(--accent);
+      border: none;
+      color: #000;
+      position: relative;
+      overflow: hidden;
+      transition: transform .25s, box-shadow .25s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .btn-primary-custom::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background .25s;
+    }
+    .btn-primary-custom:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0,229,255,.35);
+      color: #000;
+    }
+
+    .btn-ghost {
+      font-family: var(--font-head);
+      font-weight: 600;
+      font-size: .9rem;
+      letter-spacing: .05em;
+      padding: .85rem 2.2rem;
+      border-radius: 100px;
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      transition: border-color .25s, color .25s, transform .25s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .btn-ghost:hover {
+      border-color: rgba(255,255,255,.4);
+      color: #fff;
+      transform: translateY(-2px);
+    }
+
+    /* Stats row */
+    .hero-stats {
+      display: flex;
+      gap: 3rem;
+      margin-top: 4rem;
+      padding-top: 2.5rem;
+      border-top: 1px solid var(--border);
+      animation: fadeUp .9s .75s cubic-bezier(.16,1,.3,1) both;
+    }
+    .stat-val {
+      font-family: var(--font-head);
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1;
+    }
+    .stat-val span { color: var(--accent); }
+    .stat-label {
+      font-size: .8rem;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: .25rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    /* Phone mockup */
+    .hero-visual {
+      position: relative;
+      animation: fadeUp 1s .3s cubic-bezier(.16,1,.3,1) both;
+    }
+    .phone-wrap {
+      position: relative;
+      display: inline-block;
+      filter: drop-shadow(0 40px 80px rgba(0,229,255,.18));
+    }
+    .phone-frame {
+      width: 260px;
+      border-radius: 40px;
+      border: 8px solid rgba(255,255,255,.12);
+      background: var(--surface);
+      overflow: hidden;
+      position: relative;
+    }
+    .phone-notch {
+      width: 90px; height: 24px;
+      background: rgba(255,255,255,.07);
+      border-radius: 0 0 18px 18px;
+      margin: 0 auto 1rem;
+    }
+    .phone-screen {
+      padding: 0 1rem 1.5rem;
+    }
+    .phone-app-bar {
+      background: rgba(0,229,255,.08);
+      border-radius: 12px;
+      padding: .6rem .8rem;
+      margin-bottom: .7rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .phone-app-bar i { color: var(--accent); font-size: 1rem; }
+    .phone-app-bar span { font-size: .7rem; font-weight: 600; color: var(--accent); }
+    .phone-card {
+      background: rgba(255,255,255,.05);
+      border-radius: 14px;
+      padding: .9rem;
+      margin-bottom: .6rem;
+      border: 1px solid var(--border);
+    }
+    .phone-card-title { font-size: .65rem; font-weight: 600; color: var(--text); margin-bottom: .4rem; }
+    .phone-bar { height: 5px; border-radius: 5px; background: rgba(255,255,255,.1); overflow: hidden; margin-bottom: .3rem; }
+    .phone-bar-fill { height: 100%; border-radius: 5px; animation: barGrow 2s ease-in-out infinite alternate; }
+    @keyframes barGrow { from { width: 40%; } to { width: 90%; } }
+    .phone-dots { display: flex; gap: .3rem; margin-top: .5rem; }
+    .phone-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+    /* Floating badges */
+    .badge-float {
+      position: absolute;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: .55rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      font-size: .75rem;
+      font-weight: 600;
+      white-space: nowrap;
+      backdrop-filter: blur(10px);
+      animation: badgeBob 4s ease-in-out infinite;
+    }
+    .badge-float i { font-size: 1rem; }
+    .badge-float:nth-child(2) { animation-delay: -1s; }
+    .badge-float:nth-child(3) { animation-delay: -2s; }
+    @keyframes badgeBob {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-8px); }
+    }
+    .bf-1 { top: 10%; left: -90px; }
+    .bf-2 { bottom: 20%; right: -85px; }
+    .bf-3 { top: 42%; right: -110px; }
+
+    /* ─── SECTION COMMONS ────────────────────────────── */
+    section { position: relative; }
+
+    .section-eyebrow {
+      font-family: var(--font-head);
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      margin-bottom: .8rem;
+    }
+    .section-eyebrow::before {
+      content: '';
+      width: 24px; height: 1.5px;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .section-title {
+      font-family: var(--font-head);
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    /* Reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity .8s cubic-bezier(.16,1,.3,1), transform .8s cubic-bezier(.16,1,.3,1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: .1s; }
+    .reveal-delay-2 { transition-delay: .2s; }
+    .reveal-delay-3 { transition-delay: .3s; }
+    .reveal-delay-4 { transition-delay: .4s; }
+    .reveal-delay-5 { transition-delay: .5s; }
+
+    /* ─── ABOUT ──────────────────────────────────────── */
+    #about {
+      padding: 8rem 0;
+      background: var(--bg);
+    }
+    .about-img-wrap {
+      position: relative;
+    }
+    .about-img-frame {
+      width: 100%;
+      aspect-ratio: 4/5;
+      border-radius: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+    .about-img-frame::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,229,255,.08), rgba(124,58,237,.08));
+    }
+    .about-img-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+    }
+    .about-img-placeholder i { font-size: 5rem; color: rgba(255,255,255,.08); }
+    .about-img-placeholder span { font-size: .8rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+
+    .about-corner {
+      position: absolute;
+      width: 130px; height: 130px;
+      border-radius: 20px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: .3rem;
+      bottom: -20px;
+      right: -20px;
+    }
+    .about-corner i { font-size: 2rem; color: var(--accent); }
+    .about-corner span { font-family: var(--font-head); font-size: 1.6rem; font-weight: 800; color: #fff; }
+    .about-corner small { font-size: .65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+
+    .about-deco-line {
+      position: absolute;
+      top: -15px; left: -15px;
+      width: 60px; height: 60px;
+      border-top: 2px solid var(--accent);
+      border-left: 2px solid var(--accent);
+      border-radius: 4px;
+    }
+
+    .about-text p {
+      color: var(--muted);
+      font-weight: 300;
+      font-size: 1.05rem;
+      margin-bottom: 1rem;
+    }
+
+    .about-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      background: rgba(0,229,255,.07);
+      border: 1px solid rgba(0,229,255,.2);
+      border-radius: 100px;
+      padding: .35rem 1rem;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin: .25rem;
+    }
+
+    /* ─── SKILLS ─────────────────────────────────────── */
+    #skills {
+      padding: 8rem 0;
+      background: var(--bg2);
+    }
+
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.2rem;
+      margin-top: 3rem;
+    }
+
+    .skill-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.8rem;
+      transition: border-color .3s, transform .3s, box-shadow .3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .skill-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      transform: scaleX(0);
+      transition: transform .4s ease;
+    }
+    .skill-card:hover {
+      border-color: rgba(0,229,255,.3);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 50px rgba(0,0,0,.4);
+    }
+    .skill-card:hover::before { transform: scaleX(1); }
+
+    .skill-icon {
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.2rem;
+      font-size: 1.5rem;
+    }
+
+    .skill-name {
+      font-family: var(--font-head);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: .3rem;
+    }
+    .skill-level-text {
+      font-size: .78rem;
+      color: var(--muted);
+      margin-bottom: .8rem;
+    }
+    .skill-bar {
+      height: 4px;
+      background: rgba(255,255,255,.07);
+      border-radius: 4px;
+      overflow: visible;
+      position: relative;
+    }
+    .skill-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      width: 0;
+      transition: width 1.4s cubic-bezier(.16,1,.3,1);
+      position: relative;
+    }
+    .skill-bar-fill::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 50%;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: inherit;
+      transform: translateY(-50%);
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    /* ─── SHOWCASE CAROUSEL ──────────────────────────── */
+    #showcase {
+      padding: 8rem 0;
+      background: var(--bg);
+    }
+
+    .carousel-custom {
+      position: relative;
+      margin-top: 3rem;
+    }
+
+    .carousel-inner { border-radius: 28px; overflow: hidden; }
+
+    .carousel-slide {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .carousel-slide-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 480px;
+    }
+
+    .slide-info {
+      padding: 3.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .slide-tag {
+      font-family: var(--font-head);
+      font-size: .72rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      font-weight: 700;
+      padding: .3rem .9rem;
+      border-radius: 100px;
+      display: inline-block;
+      margin-bottom: 1.2rem;
+      width: fit-content;
+    }
+    .slide-title {
+      font-family: var(--font-head);
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -.03em;
+      color: #fff;
+      margin-bottom: .8rem;
+    }
+    .slide-desc {
+      font-size: .95rem;
+      color: var(--muted);
+      font-weight: 300;
+      margin-bottom: 1.5rem;
+      line-height: 1.7;
+    }
+    .slide-tech { display: flex; gap: .5rem; flex-wrap: wrap; }
+    .tech-chip {
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      padding: .25rem .7rem;
+      border-radius: 100px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .slide-visual {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow: hidden;
+    }
+    .slide-visual::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 60% 50%, rgba(var(--c),0.15), transparent 70%);
+    }
+    .slide-phone-mini {
+      width: 160px;
+      border-radius: 26px;
+      border: 6px solid rgba(255,255,255,.1);
+      background: var(--bg);
+      padding: .8rem .6rem;
+      position: relative;
+      z-index: 1;
+    }
+    .slide-phone-mini::before {
+      content: '';
+      display: block;
+      width: 50px; height: 12px;
+      background: rgba(255,255,255,.06);
+      border-radius: 0 0 10px 10px;
+      margin: 0 auto .6rem;
+    }
+    .spm-block { border-radius: 8px; margin-bottom: .4rem; }
+
+    /* Carousel controls */
+    .carousel-control-prev, .carousel-control-next {
+      width: 48px; height: 48px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      top: 50%;
+      transform: translateY(-50%);
+      opacity: 1;
+      transition: background .25s, border-color .25s;
+    }
+    .carousel-control-prev { left: -24px; }
+    .carousel-control-next { right: -24px; }
+    .carousel-control-prev:hover, .carousel-control-next:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .carousel-control-prev-icon, .carousel-control-next-icon {
+      width: 16px; height: 16px;
+    }
+
+    .carousel-indicators {
+      bottom: -2.5rem;
+    }
+    .carousel-indicators button {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      border: none;
+      opacity: 1;
+      margin: 0 4px;
+      transition: background .25s, transform .25s;
+    }
+    .carousel-indicators button.active {
+      background: var(--accent);
+      transform: scale(1.3);
+    }
+
+    /* ─── PROJECTS ───────────────────────────────────── */
+    #projects {
+      padding: 8rem 0;
+      background: var(--bg2);
+    }
+
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.2rem;
+      margin-top: 3rem;
+    }
+
+    .proj-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      position: relative;
+      transition: transform .35s cubic-bezier(.16,1,.3,1), box-shadow .35s, border-color .35s;
+      cursor: pointer;
+    }
+    .proj-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 30px 70px rgba(0,0,0,.5);
+      border-color: rgba(255,255,255,.12);
+    }
+    .proj-card.large { grid-column: span 7; }
+    .proj-card.small { grid-column: span 5; }
+    .proj-card.full  { grid-column: span 12; }
+
+    .proj-card-thumb {
+      height: 220px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .proj-card.large .proj-card-thumb { height: 280px; }
+
+    .proj-thumb-bg {
+      position: absolute; inset: 0;
+      transition: transform .5s ease;
+    }
+    .proj-card:hover .proj-thumb-bg { transform: scale(1.06); }
+
+    .proj-thumb-icon {
+      position: relative;
+      z-index: 1;
+      font-size: 4rem;
+      opacity: .25;
+    }
+
+    .proj-overlay {
+      position: absolute; inset: 0;
+      background: rgba(8,11,18,.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .8rem;
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .proj-card:hover .proj-overlay { opacity: 1; }
+    .proj-overlay a {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      text-decoration: none;
+      font-size: 1.1rem;
+      transition: background .25s;
+    }
+    .proj-overlay a:hover { background: var(--accent); color: #000; }
+
+    .proj-card-body { padding: 1.5rem; }
+    .proj-card-tag {
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: .6rem;
+    }
+    .proj-card-title {
+      font-family: var(--font-head);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: .5rem;
+    }
+    .proj-card-desc {
+      font-size: .85rem;
+      color: var(--muted);
+      font-weight: 300;
+      line-height: 1.6;
+    }
+
+    /* ─── PROCESS TIMELINE ───────────────────────────── */
+    #process {
+      padding: 8rem 0;
+      background: var(--bg);
+    }
+    .timeline {
+      position: relative;
+      margin-top: 4rem;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 0; bottom: 0;
+      width: 1px;
+      background: var(--border);
+      transform: translateX(-50%);
+    }
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 1fr 60px 1fr;
+      gap: 0;
+      margin-bottom: 3rem;
+      position: relative;
+    }
+    .timeline-item:nth-child(odd) .tl-content { grid-column: 1; text-align: right; padding-right: 2.5rem; }
+    .timeline-item:nth-child(odd) .tl-empty   { grid-column: 3; }
+    .timeline-item:nth-child(even) .tl-content { grid-column: 3; text-align: left; padding-left: 2.5rem; }
+    .timeline-item:nth-child(even) .tl-empty   { grid-column: 1; }
+
+    .tl-dot {
+      grid-column: 2;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: .4rem;
+    }
+    .tl-dot-inner {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .9rem;
+      color: var(--accent);
+      flex-shrink: 0;
+      transition: background .3s;
+    }
+    .timeline-item:hover .tl-dot-inner {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .tl-content {}
+    .tl-step {
+      font-family: var(--font-head);
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: .4rem;
+    }
+    .tl-title {
+      font-family: var(--font-head);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: .4rem;
+    }
+    .tl-desc {
+      font-size: .9rem;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    /* ─── CONTACT ────────────────────────────────────── */
+    #contact {
+      padding: 8rem 0;
+      background: var(--bg2);
+    }
+
+    .contact-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .contact-card::before {
+      content: '';
+      position: absolute;
+      top: -80px; right: -80px;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,229,255,.08), transparent 70%);
+      pointer-events: none;
+    }
+
+    .contact-links { margin-top: 2rem; }
+    .contact-link {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.1rem 1.5rem;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      text-decoration: none;
+      transition: background .25s, border-color .25s, transform .25s;
+      margin-bottom: .8rem;
+    }
+    .contact-link:hover {
+      background: rgba(0,229,255,.06);
+      border-color: rgba(0,229,255,.25);
+      color: #fff;
+      transform: translateX(4px);
+    }
+    .cl-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+    .cl-text { flex: 1; }
+    .cl-label { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+    .cl-value { font-size: .95rem; font-weight: 500; color: var(--text); }
+    .cl-arrow { color: var(--muted); transition: transform .25s; }
+    .contact-link:hover .cl-arrow { transform: translateX(4px); color: var(--accent); }
+
+    .form-floating label { color: var(--muted); font-size: .9rem; }
+    .form-control {
+      background: rgba(255,255,255,.04) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 12px !important;
+      color: var(--text) !important;
+      font-family: var(--font-body);
+    }
+    .form-control:focus {
+      border-color: rgba(0,229,255,.4) !important;
+      box-shadow: 0 0 0 3px rgba(0,229,255,.08) !important;
+    }
+    .form-floating > .form-control:focus ~ label,
+    .form-floating > .form-control:not(:placeholder-shown) ~ label {
+      color: var(--accent) !important;
+    }
+    textarea.form-control { min-height: 140px; }
+
+    .btn-submit {
+      width: 100%;
+      padding: 1rem;
+      border-radius: 12px;
+      background: var(--accent);
+      border: none;
+      color: #000;
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: .05em;
+      transition: box-shadow .25s, transform .25s;
+    }
+    .btn-submit:hover {
+      box-shadow: 0 8px 30px rgba(0,229,255,.35);
+      transform: translateY(-2px);
+    }
+
+    /* ─── FOOTER ─────────────────────────────────────── */
+    footer {
+      padding: 2.5rem 0;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .footer-brand {
+      font-family: var(--font-head);
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: #fff;
+    }
+    .footer-brand span { color: var(--accent); }
+    .footer-copy { font-size: .82rem; color: var(--muted); }
+    .footer-social a {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      text-decoration: none;
+      margin-left: .5rem;
+      transition: color .25s, border-color .25s, background .25s;
+      font-size: .95rem;
+    }
+    .footer-social a:hover {
+      color: #000;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* ─── BACK TO TOP ────────────────────────────────── */
+    #btt {
+      position: fixed;
+      bottom: 2rem; right: 2rem;
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      color: #000;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s, transform .3s;
+      cursor: pointer;
+    }
+    #btt.show { opacity: 1; pointer-events: all; }
+    #btt:hover { transform: translateY(-3px); }
+
+    /* ─── RESPONSIVE ─────────────────────────────────── */
+    @media (max-width: 992px) {
+      .carousel-slide-content { grid-template-columns: 1fr; }
+      .slide-visual { display: none; }
+      .carousel-control-prev { left: 0; }
+      .carousel-control-next { right: 0; }
+      .proj-card.large, .proj-card.small { grid-column: span 12; }
+      .timeline::before { left: 20px; }
+      .timeline-item { grid-template-columns: 40px 1fr; }
+      .timeline-item:nth-child(odd) .tl-content,
+      .timeline-item:nth-child(even) .tl-content { grid-column: 2; text-align: left; padding-left: 1.5rem; padding-right: 0; }
+      .timeline-item:nth-child(odd) .tl-empty,
+      .timeline-item:nth-child(even) .tl-empty { display: none; }
+      .tl-dot { grid-column: 1; }
+      .contact-card { padding: 2rem; }
+      .bf-1, .bf-2, .bf-3 { display: none; }
+      .hero-stats { gap: 2rem; }
+    }
+    @media (max-width: 576px) {
+      .hero-title { font-size: 2.8rem; }
+      .hero-stats { gap: 1.5rem; }
+      .stat-val { font-size: 1.7rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- BACK TO TOP -->
+<button id="btt" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>
+
+<!-- ─── NAVBAR ─────────────────────────────────────── -->
+<nav id="mainNav">
+  <div class="container d-flex align-items-center justify-content-between">
+    <a class="navbar-brand" href="#">Moses<span>.</span></a>
+
+    <button class="navbar-toggler bg-transparent border-0 text-white d-lg-none"
+            data-bs-toggle="collapse" data-bs-target="#navLinks">
+      <i class="bi bi-grid-3x3-gap"></i>
+    </button>
+
+    <div class="collapse navbar-collapse d-lg-flex align-items-center justify-content-end gap-1" id="navLinks">
+      <a class="nav-link" href="#about">About</a>
+      <a class="nav-link" href="#skills">Skills</a>
+      <a class="nav-link" href="#showcase">Showcase</a>
+      <a class="nav-link" href="#projects">Projects</a>
+      <a class="nav-link" href="#process">Process</a>
+      <a class="btn-hire ms-3" href="#contact">Hire Me</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ─── HERO ───────────────────────────────────────── -->
+<section id="hero">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="container">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-7">
+        <div class="hero-eyebrow">Available for work</div>
+
+        <h1 class="hero-title">
+          <span class="line"><span class="inner">I Build Mobile</span></span>
+          <span class="line"><span class="inner inner-2">Apps <span class="grad">People</span></span></span>
+          <span class="line"><span class="inner inner-3">Love to Use.</span></span>
+        </h1>
+
+        <p class="hero-desc">
+          Mobile App Developer specializing in React Native & Firebase.
+          I build performant, pixel-perfect apps users love to open.
+        </p>
+
+        <div class="hero-cta">
+          <a href="#projects" class="btn-primary-custom">
+            <i class="bi bi-grid-1x2-fill"></i> View My Work
+          </a>
+          <a href="#contact" class="btn-ghost">
+            <i class="bi bi-send"></i> Get in Touch
+          </a>
+        </div>
+
+        <div class="hero-stats">
+          <div>
+            <div class="stat-val">12<span>+</span></div>
+            <div class="stat-label">Apps Built</div>
+          </div>
+          <div>
+            <div class="stat-val">3<span>+</span></div>
+            <div class="stat-label">Years Experience</div>
+          </div>
+          <div>
+            <div class="stat-val">98<span>%</span></div>
+            <div class="stat-label">Client Satisfaction</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5 d-none d-lg-flex justify-content-center">
+        <div class="hero-visual">
+          <div class="phone-wrap">
+            <!-- Floating badges -->
+            <div class="badge-float bf-1">
+              <i class="bi bi-phone-fill" style="color:var(--accent)"></i>
+              React Native
+            </div>
+            <div class="badge-float bf-2">
+              <i class="bi bi-fire" style="color:#f59e0b"></i>
+              Firebase
+            </div>
+            <div class="badge-float bf-3">
+              <i class="bi bi-star-fill" style="color:#7c3aed"></i>
+              5.0 Rating
+            </div>
+
+            <!-- Phone frame -->
+            <div class="phone-frame">
+              <div class="phone-notch"></div>
+              <div class="phone-screen">
+                <div class="phone-app-bar">
+                  <i class="bi bi-app-indicator"></i>
+                  <span>Moses Dev App</span>
+                </div>
+
+                <div class="phone-card">
+                  <div class="phone-card-title">Active Sessions</div>
+                  <div class="phone-bar">
+                    <div class="phone-bar-fill" style="background:var(--accent);width:75%"></div>
+                  </div>
+                  <div class="phone-bar">
+                    <div class="phone-bar-fill" style="background:var(--accent2);width:55%;animation-delay:-.5s"></div>
+                  </div>
+                  <div class="phone-dots">
+                    <div class="phone-dot" style="background:var(--accent)"></div>
+                    <div class="phone-dot" style="background:var(--accent2)"></div>
+                    <div class="phone-dot" style="background:var(--accent3)"></div>
+                  </div>
+                </div>
+
+                <div class="phone-card">
+                  <div class="phone-card-title">Performance Score</div>
+                  <div style="font-family:var(--font-head);font-size:1.6rem;font-weight:800;color:var(--accent)">98<span style="font-size:.8rem;color:var(--muted)">/100</span></div>
+                </div>
+
+                <div class="phone-card" style="background:rgba(0,229,255,.05);border-color:rgba(0,229,255,.15)">
+                  <div class="phone-card-title" style="color:var(--accent)">✦ Latest Build</div>
+                  <div style="font-size:.65rem;color:var(--muted)">Deployed · Just now</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── ABOUT ───────────────────────────────────────── -->
+<section id="about">
+  <div class="container">
+    <div class="row align-items-center gy-5" style="gap: 0;">
+      <div class="col-lg-5 reveal">
+        <div class="about-img-wrap">
+          <div class="about-deco-line"></div>
+          <div class="about-img-frame">
+            <div class="about-img-placeholder">
+              <!-- Replace src with your actual photo -->
+              <i class="bi bi-person-bounding-box"></i>
+
+
+              <span><img src="photo_5999355236004334554_y.jpg" alt=""></span>
+            </div>
+          </div>
+          <div class="about-corner">
+            <i class="bi bi-trophy-fill"></i>
+            <span>3+</span>
+            <small>Years Exp.</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7 ps-lg-5 reveal reveal-delay-2">
+        <div class="about-text">
+          <div class="section-eyebrow">About Me</div>
+          <h2 class="section-title mb-4">Building apps that<br/>make a difference.</h2>
+
+          <p>
+            I'm Moses — a mobile app developer with a deep passion for crafting high-quality, 
+            production-ready React Native applications. I care about every pixel, every millisecond 
+            of load time, and every user interaction.
+          </p>
+          <p>
+            From concept to deployment, I handle the full cycle: clean architecture, smooth 
+            animations, Firebase backend integration, and App Store submissions.
+          </p>
+          <p>
+            When I'm not coding, I'm exploring the latest in mobile UX research and staying 
+            ahead of the React Native ecosystem.
+          </p>
+
+          <div class="mt-4">
+            <span class="about-pill"><i class="bi bi-geo-alt-fill"></i> Nigeria</span>
+            <span class="about-pill"><i class="bi bi-translate"></i> English</span>
+            <span class="about-pill"><i class="bi bi-briefcase-fill"></i> Freelance &amp; Full-time</span>
+            <span class="about-pill"><i class="bi bi-clock-fill"></i> GMT+1</span>
+          </div>
+
+          <div class="mt-4 d-flex gap-3 flex-wrap">
+            <a href="#contact" class="btn-primary-custom" style="font-size:.85rem;padding:.7rem 1.6rem">
+              <i class="bi bi-chat-dots-fill"></i> Let's Talk
+            </a>
+            <a href="#" class="btn-ghost" style="font-size:.85rem;padding:.7rem 1.6rem">
+              <i class="bi bi-download"></i> Resume
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── SKILLS ──────────────────────────────────────── -->
+<section id="skills">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-6 reveal">
+        <div class="section-eyebrow">Tech Stack</div>
+        <h2 class="section-title">Skills &amp;<br/>Expertise.</h2>
+      </div>
+      <div class="col-lg-6 reveal reveal-delay-2 d-flex align-items-end">
+        <p style="color:var(--muted);font-weight:300">
+          Years of focused practice in the React Native ecosystem, with strong foundations in 
+          JavaScript, backend integration, and mobile-specific UX patterns.
+        </p>
+      </div>
+    </div>
+
+    <div class="skills-grid">
+      <!-- React Native -->
+      <div class="skill-card reveal reveal-delay-1">
+        <div class="skill-icon" style="background:rgba(97,218,251,.1)">
+          <i class="bi bi-phone-fill" style="color:#61dafb"></i>
+        </div>
+        <div class="skill-name">React Native</div>
+        <div class="skill-level-text">Expert · 3+ years</div>
+        <div class="skill-bar">
+          <div class="skill-bar-fill" data-width="92" style="background:linear-gradient(90deg,#61dafb,#21a1c4)"></div>
+        </div>
+      </div>
+
+      <!-- JavaScript -->
+      <div class="skill-card reveal reveal-delay-2">
+        <div class="skill-icon" style="background:rgba(247,223,30,.1)">
+          <i class="bi bi-filetype-js" style="color:#f7df1e"></i>
+        </div>
+        <div class="skill-name">JavaScript / ES6+</div>
+        <div class="skill-level-text">Advanced · 4+ years</div>
+        <div class="skill-bar">
+          <div class="skill-bar-fill" data-width="88" style="background:linear-gradient(90deg,#f7df1e,#e1a800)"></div>
+        </div>
+      </div>
+
+      <!-- Firebase -->
+      <div class="skill-card reveal reveal-delay-3">
+        <div class="skill-icon" style="background:rgba(255,160,0,.1)">
+          <i class="bi bi-fire" style="color:#ff9800"></i>
+        </div>
+        <div class="skill-name">Firebase</div>
+        <div class="skill-level-text">Advanced · 2+ years</div>
+        <div class="skill-bar">
+          <div class="skill-bar-fill" data-width="84" style="background:linear-gradient(90deg,#ff9800,#f44336)"></div>
+        </div>
+      </div>
+
+      <!-- Git / GitHub -->
+      <div class="skill-card reveal reveal-delay-4">
+        <div class="skill-icon" style="background:rgba(240,81,56,.1)">
+          <i class="bi bi-git" style="color:#f05138"></i>
+        </div>
+        <div class="skill-name">Git &amp; GitHub</div>
+        <div class="skill-level-text">Proficient · 3+ years</div>
+        <div class="skill-bar">
+          <div class="skill-bar-fill" data-width="85" style="background:linear-gradient(90deg,#f05138,#c0392b)"></div>
+        </div>
+      </div>
+
+      <!-- Expo -->
+      <div class="skill-card reveal reveal-delay-1">
+        <div class="skill-icon" style="background:rgba(255,255,255,.05)">
+          <i class="bi bi-box-fill" style="color:#fff"></i>
+        </div>
+        <div class="skill-name">Expo</div>
+        <div class="skill-level-text">Expert · 2+ years</div>
+        <div class="skill-bar">
+          <div class="skill-bar-fill" data-width="90" style="background:linear-gradient(90deg,#fff,#aaa)"></div>
+        </div>
+      </div>
+
+      <!-- UI/UX Design -->
+      <div class="skill-card reveal reveal-delay-2">
+        <div class="skill-icon" style="background:rgba(124,58,237,.15)">
+          <i class="bi bi-palette-fill" style="color:#7c3aed"></i>
+        </div>
+        <div class="skill-name">UI/UX Design</div>
+        <div class="skill-level-text">Proficient · Figma</div>
+        <div class="skill-bar">
+          <div class="skill-bar-fill" data-width="75" style="background:linear-gradient(90deg,#7c3aed,#a855f7)"></div>
+        </div>
+      </div>
+
+      <!-- REST APIs -->
+      <div class="skill-card reveal reveal-delay-3">
+        <div class="skill-icon" style="background:rgba(0,229,255,.08)">
+          <i class="bi bi-cloud-arrow-down-fill" style="color:var(--accent)"></i>
+        </div>
+        <div class="skill-name">REST APIs</div>
+        <div class="skill-level-text">Advanced · Axios, Fetch</div>
+        <div class="skill-bar">
+          <div class="skill-bar-fill" data-width="87" style="background:linear-gradient(90deg,var(--accent),#0097a7)"></div>
+        </div>
+      </div>
+
+      <!-- App Deployment -->
+      <div class="skill-card reveal reveal-delay-4">
+        <div class="skill-icon" style="background:rgba(245,158,11,.1)">
+          <i class="bi bi-rocket-takeoff-fill" style="color:var(--accent3)"></i>
+        </div>
+        <div class="skill-name">App Deployment</div>
+        <div class="skill-level-text">Play Store · App Store</div>
+        <div class="skill-bar">
+          <div class="skill-bar-fill" data-width="80" style="background:linear-gradient(90deg,#f59e0b,#ef4444)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── SHOWCASE CAROUSEL ───────────────────────────── -->
+<section id="showcase">
+  <div class="container">
+    <div class="text-center reveal">
+      <div class="section-eyebrow justify-content-center">App Showcase</div>
+      <h2 class="section-title">Apps I've Shipped.</h2>
+      <p class="mt-3" style="color:var(--muted);max-width:480px;margin:1rem auto 0;font-weight:300">
+        A curated selection of mobile applications built with React Native.
+      </p>
+    </div>
+
+    <div class="carousel-custom reveal reveal-delay-2">
+      <div id="mainCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000">
+        <div class="carousel-indicators">
+          <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="0" class="active"></button>
+          <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="1"></button>
+          <button type="button" data-bs-target="#mainCarousel" data-bs-slide-to="2"></button>
+        </div>
+
+        <div class="carousel-inner">
+          <!-- Slide 1: Food Delivery -->
+          <div class="carousel-item active">
+            <div class="carousel-slide">
+              <div class="carousel-slide-content">
+                <div class="slide-info">
+                  <span class="slide-tag" style="background:rgba(245,158,11,.1);color:#f59e0b;border:1px solid rgba(245,158,11,.2)">
+                    Food &amp; Delivery
+                  </span>
+                  <h3 class="slide-title">QuickBite — Food Delivery</h3>
+                  <p class="slide-desc">
+                    A full-featured food ordering platform with real-time order tracking, 
+                    multi-restaurant support, in-app payments, and push notifications.
+                  </p>
+                  <div class="slide-tech">
+                    <span class="tech-chip">React Native</span>
+                    <span class="tech-chip">Firebase</span>
+                    <span class="tech-chip">Stripe</span>
+                    <span class="tech-chip">Google Maps API</span>
+                  </div>
+                </div>
+                <div class="slide-visual" style="--c:245,158,11">
+                  <div class="slide-phone-mini">
+                    <div class="spm-block" style="height:60px;background:rgba(245,158,11,.15);margin-bottom:.6rem;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.8rem">🍔</div>
+                    <div class="spm-block" style="height:8px;background:rgba(245,158,11,.3);width:80%"></div>
+                    <div class="spm-block" style="height:6px;background:rgba(255,255,255,.06);width:60%;margin-top:.3rem"></div>
+                    <div style="margin-top:.8rem;display:flex;gap:.4rem">
+                      <div style="flex:1;height:50px;background:rgba(255,255,255,.04);border-radius:8px"></div>
+                      <div style="flex:1;height:50px;background:rgba(255,255,255,.04);border-radius:8px"></div>
+                    </div>
+                    <div style="margin-top:.5rem;height:32px;background:rgba(245,158,11,.3);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.5rem;color:#f59e0b;font-weight:700">ORDER NOW</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slide 2: Crypto -->
+          <div class="carousel-item">
+            <div class="carousel-slide">
+              <div class="carousel-slide-content">
+                <div class="slide-info">
+                  <span class="slide-tag" style="background:rgba(0,229,255,.1);color:var(--accent);border:1px solid rgba(0,229,255,.2)">
+                    Finance &amp; Crypto
+                  </span>
+                  <h3 class="slide-title">CoinPulse — Crypto Tracker</h3>
+                  <p class="slide-desc">
+                    Live cryptocurrency price tracking with portfolio management, 
+                    candlestick charts, price alerts, and multi-currency support.
+                  </p>
+                  <div class="slide-tech">
+                    <span class="tech-chip">React Native</span>
+                    <span class="tech-chip">CoinGecko API</span>
+                    <span class="tech-chip">Victory Charts</span>
+                    <span class="tech-chip">AsyncStorage</span>
+                  </div>
+                </div>
+                <div class="slide-visual" style="--c:0,229,255">
+                  <div class="slide-phone-mini">
+                    <div style="font-size:.5rem;color:var(--muted);margin-bottom:.3rem">PORTFOLIO</div>
+                    <div style="font-family:var(--font-head);font-size:1rem;font-weight:800;color:var(--accent);margin-bottom:.5rem">$12,847.32</div>
+                    <div style="height:40px;position:relative;margin-bottom:.5rem">
+                      <svg viewBox="0 0 120 40" style="width:100%;height:100%">
+                        <polyline points="0,35 20,28 40,32 60,15 80,20 100,8 120,12"
+                          fill="none" stroke="rgba(0,229,255,.6)" stroke-width="1.5"/>
+                        <polyline points="0,35 20,28 40,32 60,15 80,20 100,8 120,12 120,40 0,40"
+                          fill="rgba(0,229,255,.08)" stroke="none"/>
+                      </svg>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:.25rem">
+                      <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span style="font-size:.5rem;color:var(--muted)">BTC</span>
+                        <span style="font-size:.55rem;color:#22c55e;font-weight:600">+4.2%</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span style="font-size:.5rem;color:var(--muted)">ETH</span>
+                        <span style="font-size:.55rem;color:#ef4444;font-weight:600">-1.8%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slide 3: Chat -->
+          <div class="carousel-item">
+            <div class="carousel-slide">
+              <div class="carousel-slide-content">
+                <div class="slide-info">
+                  <span class="slide-tag" style="background:rgba(124,58,237,.15);color:#a78bfa;border:1px solid rgba(124,58,237,.25)">
+                    Social &amp; Messaging
+                  </span>
+                  <h3 class="slide-title">Synq — Chat Application</h3>
+                  <p class="slide-desc">
+                    Real-time messaging platform with end-to-end encryption, media sharing, 
+                    group chats, read receipts, and Firebase Cloud Messaging push notifications.
+                  </p>
+                  <div class="slide-tech">
+                    <span class="tech-chip">React Native</span>
+                    <span class="tech-chip">Firebase Realtime DB</span>
+                    <span class="tech-chip">FCM</span>
+                    <span class="tech-chip">Gifted Chat</span>
+                  </div>
+                </div>
+                <div class="slide-visual" style="--c:124,58,237">
+                  <div class="slide-phone-mini">
+                    <div style="font-size:.5rem;font-weight:700;color:#a78bfa;margin-bottom:.5rem">MESSAGES</div>
+                    <div style="display:flex;flex-direction:column;gap:.4rem">
+                      <div style="background:rgba(124,58,237,.15);border-radius:0 8px 8px 8px;padding:.35rem .5rem;font-size:.48rem;color:#e2e8f0">Hey! Are you available?</div>
+                      <div style="background:rgba(0,229,255,.1);border-radius:8px 0 8px 8px;padding:.35rem .5rem;font-size:.48rem;color:#e2e8f0;align-self:flex-end">Yes, just finished a build 🚀</div>
+                      <div style="background:rgba(124,58,237,.15);border-radius:0 8px 8px 8px;padding:.35rem .5rem;font-size:.48rem;color:#e2e8f0">Awesome! Let's connect</div>
+                      <div style="background:rgba(0,229,255,.1);border-radius:8px 0 8px 8px;padding:.35rem .5rem;font-size:.48rem;color:#e2e8f0;align-self:flex-end">👍 Sending you the link</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div><!-- /carousel-inner -->
+
+        <button class="carousel-control-prev" type="button" data-bs-target="#mainCarousel" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon"></span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#mainCarousel" data-bs-slide="next">
+          <span class="carousel-control-next-icon"></span>
+        </button>
+      </div><!-- /carousel -->
+    </div>
+  </div>
+</section>
+
+<!-- ─── PROJECTS ─────────────────────────────────────── -->
+<section id="projects">
+  <div class="container">
+    <div class="d-flex align-items-end justify-content-between flex-wrap gap-3 reveal">
+      <div>
+        <div class="section-eyebrow">Portfolio</div>
+        <h2 class="section-title">All Projects.</h2>
+      </div>
+      <a href="#" class="btn-ghost" style="font-size:.82rem;padding:.6rem 1.4rem">
+        View on GitHub <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+
+    <div class="projects-grid">
+      <!-- Large card -->
+      <div class="proj-card large reveal reveal-delay-1">
+        <div class="proj-card-thumb">
+          <div class="proj-thumb-bg" style="background:linear-gradient(135deg,#1a0533,#0a1a2e)"></div>
+          <i class="bi bi-bag-heart-fill proj-thumb-icon" style="color:#f59e0b"></i>
+          <div class="proj-overlay">
+            <a href="#" title="GitHub"><i class="bi bi-github"></i></a>
+            <a href="#" title="Live Demo"><i class="bi bi-box-arrow-up-right"></i></a>
+          </div>
+        </div>
+        <div class="proj-card-body">
+          <div class="proj-card-tag" style="color:#f59e0b">Food &amp; Delivery</div>
+          <div class="proj-card-title">QuickBite — Food Delivery App</div>
+          <div class="proj-card-desc">Full-stack food ordering with real-time tracking, Stripe payments, and Google Maps integration.</div>
+          <div class="slide-tech mt-3">
+            <span class="tech-chip">React Native</span>
+            <span class="tech-chip">Firebase</span>
+            <span class="tech-chip">Stripe</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Small card -->
+      <div class="proj-card small reveal reveal-delay-2">
+        <div class="proj-card-thumb">
+          <div class="proj-thumb-bg" style="background:linear-gradient(135deg,#001a22,#0d2233)"></div>
+          <i class="bi bi-graph-up-arrow proj-thumb-icon" style="color:var(--accent)"></i>
+          <div class="proj-overlay">
+            <a href="#" title="GitHub"><i class="bi bi-github"></i></a>
+            <a href="#" title="Live Demo"><i class="bi bi-box-arrow-up-right"></i></a>
+          </div>
+        </div>
+        <div class="proj-card-body">
+          <div class="proj-card-tag" style="color:var(--accent)">Finance</div>
+          <div class="proj-card-title">CoinPulse Tracker</div>
+          <div class="proj-card-desc">Live crypto portfolio with real-time API data and candlestick charts.</div>
+          <div class="slide-tech mt-3">
+            <span class="tech-chip">React Native</span>
+            <span class="tech-chip">CoinGecko API</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Small card -->
+      <div class="proj-card small reveal reveal-delay-3">
+        <div class="proj-card-thumb">
+          <div class="proj-thumb-bg" style="background:linear-gradient(135deg,#1a0b33,#0d0d1a)"></div>
+          <i class="bi bi-chat-dots-fill proj-thumb-icon" style="color:#a78bfa"></i>
+          <div class="proj-overlay">
+            <a href="#" title="GitHub"><i class="bi bi-github"></i></a>
+            <a href="#" title="Live Demo"><i class="bi bi-box-arrow-up-right"></i></a>
+          </div>
+        </div>
+        <div class="proj-card-body">
+          <div class="proj-card-tag" style="color:#a78bfa">Social</div>
+          <div class="proj-card-title">Synq Chat App</div>
+          <div class="proj-card-desc">Realtime messaging with E2E encryption and media sharing.</div>
+          <div class="slide-tech mt-3">
+            <span class="tech-chip">React Native</span>
+            <span class="tech-chip">Firebase</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Large card -->
+      <div class="proj-card large reveal reveal-delay-2">
+        <div class="proj-card-thumb">
+          <div class="proj-thumb-bg" style="background:linear-gradient(135deg,#001f1a,#0d2200)"></div>
+          <i class="bi bi-heart-pulse-fill proj-thumb-icon" style="color:#22c55e"></i>
+          <div class="proj-overlay">
+            <a href="#" title="GitHub"><i class="bi bi-github"></i></a>
+            <a href="#" title="Live Demo"><i class="bi bi-box-arrow-up-right"></i></a>
+          </div>
+        </div>
+        <div class="proj-card-body">
+          <div class="proj-card-tag" style="color:#22c55e">Health &amp; Fitness</div>
+          <div class="proj-card-title">VitalTrack — Health Monitor</div>
+          <div class="proj-card-desc">A wellness app with workout tracking, nutrition logging, sleep analysis, and Apple Health integration.</div>
+          <div class="slide-tech mt-3">
+            <span class="tech-chip">React Native</span>
+            <span class="tech-chip">HealthKit</span>
+            <span class="tech-chip">Firebase</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full card -->
+      <div class="proj-card full reveal reveal-delay-1">
+        <div style="display:grid;grid-template-columns:1fr 1fr;height:100%">
+          <div class="proj-card-thumb" style="height:auto;border-radius:0">
+            <div class="proj-thumb-bg" style="background:linear-gradient(135deg,#1a1100,#2d1a00)"></div>
+            <i class="bi bi-shop proj-thumb-icon" style="color:#f97316"></i>
+            <div class="proj-overlay">
+              <a href="#" title="GitHub"><i class="bi bi-github"></i></a>
+              <a href="#" title="Live Demo"><i class="bi bi-box-arrow-up-right"></i></a>
+            </div>
+          </div>
+          <div class="proj-card-body d-flex flex-column justify-content-center">
+            <div class="proj-card-tag" style="color:#f97316">E-Commerce</div>
+            <div class="proj-card-title">ShopWave — E-Commerce App</div>
+            <div class="proj-card-desc">A full-featured shopping app with product search, cart management, order history, and secure payments via Paystack.</div>
+            <div class="slide-tech mt-3">
+              <span class="tech-chip">React Native</span>
+              <span class="tech-chip">Firebase</span>
+              <span class="tech-chip">Paystack</span>
+              <span class="tech-chip">Redux</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PROCESS TIMELINE ─────────────────────────────── -->
+<section id="process">
+  <div class="container">
+    <div class="text-center reveal">
+      <div class="section-eyebrow justify-content-center">How I Work</div>
+      <h2 class="section-title">My Development Process.</h2>
+      <p class="mt-3" style="color:var(--muted);max-width:460px;margin:1rem auto 0;font-weight:300">
+        A clear, repeatable process that ensures every project ships on time and above expectations.
+      </p>
+    </div>
+
+    <div class="timeline">
+      <div class="timeline-item reveal">
+        <div class="tl-content">
+          <div class="tl-step">Step 01</div>
+          <div class="tl-title">Discovery &amp; Planning</div>
+          <div class="tl-desc">Deep-dive into your product vision, user needs, and technical requirements. Define scope, timeline, and architecture.</div>
+        </div>
+        <div class="tl-dot"><div class="tl-dot-inner"><i class="bi bi-lightbulb-fill"></i></div></div>
+        <div class="tl-empty"></div>
+      </div>
+
+      <div class="timeline-item reveal reveal-delay-1">
+        <div class="tl-empty"></div>
+        <div class="tl-dot"><div class="tl-dot-inner"><i class="bi bi-palette-fill"></i></div></div>
+        <div class="tl-content">
+          <div class="tl-step">Step 02</div>
+          <div class="tl-title">UI/UX Design</div>
+          <div class="tl-desc">Figma wireframes and high-fidelity prototypes. Every screen designed for clarity, accessibility, and delight.</div>
+        </div>
+      </div>
+
+      <div class="timeline-item reveal reveal-delay-2">
+        <div class="tl-content">
+          <div class="tl-step">Step 03</div>
+          <div class="tl-title">Development</div>
+          <div class="tl-desc">Clean, maintainable React Native code with proper architecture patterns (Redux, Context API) and Firebase integration.</div>
+        </div>
+        <div class="tl-dot"><div class="tl-dot-inner"><i class="bi bi-code-slash"></i></div></div>
+        <div class="tl-empty"></div>
+      </div>
+
+      <div class="timeline-item reveal reveal-delay-3">
+        <div class="tl-empty"></div>
+        <div class="tl-dot"><div class="tl-dot-inner"><i class="bi bi-bug-fill"></i></div></div>
+        <div class="tl-content">
+          <div class="tl-step">Step 04</div>
+          <div class="tl-title">Testing &amp; QA</div>
+          <div class="tl-desc">Thorough testing across devices, OS versions, and edge cases. Performance profiling to ensure smooth 60fps experiences.</div>
+        </div>
+      </div>
+
+      <div class="timeline-item reveal reveal-delay-4">
+        <div class="tl-content">
+          <div class="tl-step">Step 05</div>
+          <div class="tl-title">Deployment &amp; Support</div>
+          <div class="tl-desc">App Store &amp; Google Play submission, post-launch monitoring, and ongoing support to keep your app running flawlessly.</div>
+        </div>
+        <div class="tl-dot"><div class="tl-dot-inner"><i class="bi bi-rocket-takeoff-fill"></i></div></div>
+        <div class="tl-empty"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CONTACT ──────────────────────────────────────── -->
+<section id="contact">
+  <div class="container">
+    <div class="contact-card reveal">
+      <div class="row gy-5">
+        <div class="col-lg-5">
+          <div class="section-eyebrow">Let's Connect</div>
+          <h2 class="section-title mb-3">Got a project in mind?</h2>
+          <p style="color:var(--muted);font-weight:300;font-size:1.05rem">
+            I'm open to freelance projects, full-time roles, and exciting collaborations.
+            Let's build something great together.
+          </p>
+
+          <div class="contact-links mt-4">
+            <a href="mailto:your@email.com" class="contact-link">
+              <div class="cl-icon" style="background:rgba(0,229,255,.08)">
+                <i class="bi bi-envelope-fill" style="color:var(--accent)"></i>
+              </div>
+              <div class="cl-text">
+                <div class="cl-label">Email</div>
+                <div class="cl-value">your@email.com</div>
+              </div>
+              <i class="bi bi-arrow-right cl-arrow"></i>
+            </a>
+
+            <a href="https://wa.me/234xxxxxxxxxx" class="contact-link">
+              <div class="cl-icon" style="background:rgba(37,211,102,.08)">
+                <i class="bi bi-whatsapp" style="color:#25d366"></i>
+              </div>
+              <div class="cl-text">
+                <div class="cl-label">WhatsApp</div>
+                <div class="cl-value">+234 xxx xxx xxxx</div>
+              </div>
+              <i class="bi bi-arrow-right cl-arrow"></i>
+            </a>
+
+            <a href="https://github.com/yourusername" class="contact-link">
+              <div class="cl-icon" style="background:rgba(255,255,255,.05)">
+                <i class="bi bi-github" style="color:#fff"></i>
+              </div>
+              <div class="cl-text">
+                <div class="cl-label">GitHub</div>
+                <div class="cl-value">github.com/moses-dev</div>
+              </div>
+              <i class="bi bi-arrow-right cl-arrow"></i>
+            </a>
+
+            <a href="https://linkedin.com/in/yourusername" class="contact-link">
+              <div class="cl-icon" style="background:rgba(0,119,181,.1)">
+                <i class="bi bi-linkedin" style="color:#0077b5"></i>
+              </div>
+              <div class="cl-text">
+                <div class="cl-label">LinkedIn</div>
+                <div class="cl-value">linkedin.com/in/moses-dev</div>
+              </div>
+              <i class="bi bi-arrow-right cl-arrow"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <form>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="name" placeholder="Name">
+                  <label for="name">Your Name</label>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-floating">
+                  <input type="email" class="form-control" id="email" placeholder="Email">
+                  <label for="email">Email Address</label>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="subject" placeholder="Subject">
+                  <label for="subject">Subject</label>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="form-floating">
+                  <textarea class="form-control" id="message" placeholder="Message"></textarea>
+                  <label for="message">Your Message</label>
+                </div>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn-submit">
+                  <i class="bi bi-send-fill me-2"></i> Send Message
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ───────────────────────────────────────── -->
+<footer>
+  <div class="container d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+      <div class="footer-brand">Moses<span>.</span></div>
+      <div class="footer-copy mt-1">© 2026 Moses Dev. Crafted with precision.</div>
+    </div>
+    <div class="footer-social">
+      <a href="https://github.com/yourusername" title="GitHub"><i class="bi bi-github"></i></a>
+      <a href="https://linkedin.com/in/yourusername" title="LinkedIn"><i class="bi bi-linkedin"></i></a>
+      <a href="https://twitter.com/yourusername" title="Twitter"><i class="bi bi-twitter-x"></i></a>
+      <a href="https://wa.me/234xxxxxxxxxx" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+    </div>
+  </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  // ─── CURSOR ─────────────────────────────────────────
+  const cursor = document.getElementById('cursor');
+  const ring   = document.getElementById('cursor-ring');
+  let cx = 0, cy = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    cx = e.clientX; cy = e.clientY;
+    cursor.style.left = cx + 'px';
+    cursor.style.top  = cy + 'px';
+  });
+
+  function animateRing() {
+    rx += (cx - rx) * .12;
+    ry += (cy - ry) * .12;
+    ring.style.left = rx + 'px';
+    ring.style.top  = ry + 'px';
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  document.querySelectorAll('a, button, .skill-card, .proj-card').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.width  = '16px';
+      cursor.style.height = '16px';
+      ring.style.width    = '56px';
+      ring.style.height   = '56px';
+      ring.style.opacity  = '.6';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.width  = '10px';
+      cursor.style.height = '10px';
+      ring.style.width    = '36px';
+      ring.style.height   = '36px';
+      ring.style.opacity  = '1';
+    });
+  });
+
+  // ─── NAVBAR SCROLL ──────────────────────────────────
+  const nav = document.getElementById('mainNav');
+  const navLinks = document.querySelectorAll('.nav-link');
+  const sections = document.querySelectorAll('section[id]');
+
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 60) nav.classList.add('scrolled');
+    else                     nav.classList.remove('scrolled');
+
+    // Active nav link
+    let current = '';
+    sections.forEach(s => {
+      if (window.scrollY >= s.offsetTop - 120) current = s.id;
+    });
+    navLinks.forEach(l => {
+      l.classList.remove('active');
+      if (l.getAttribute('href') === '#' + current) l.classList.add('active');
+    });
+
+    // Back to top
+    btt.classList.toggle('show', window.scrollY > 400);
+  });
+
+  // ─── SCROLL REVEAL ──────────────────────────────────
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  reveals.forEach(el => observer.observe(el));
+
+  // ─── SKILL BAR ANIMATION ─────────────────────────────
+  const barObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.querySelectorAll('.skill-bar-fill').forEach(bar => {
+          bar.style.width = bar.dataset.width + '%';
+        });
+        barObserver.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll('.skill-card').forEach(c => barObserver.observe(c));
+
+  // ─── BACK TO TOP ─────────────────────────────────────
+  const btt = document.getElementById('btt');
+  btt.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+  // ─── COUNTER ANIMATION ───────────────────────────────
+  function animateCounters() {
+    document.querySelectorAll('.stat-val').forEach(el => {
+      const target = parseInt(el.textContent);
+      let count = 0;
+      const step = Math.ceil(target / 40);
+      const span = el.querySelector('span');
+      const suffix = span ? span.outerHTML : '';
+      const timer = setInterval(() => {
+        count = Math.min(count + step, target);
+        el.innerHTML = count + suffix;
+        if (count >= target) clearInterval(timer);
+      }, 35);
+    });
+  }
+
+  const heroObserver = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) {
+      animateCounters();
+      heroObserver.disconnect();
+    }
+  }, { threshold: 0.5 });
+  const statsEl = document.querySelector('.hero-stats');
+  if (statsEl) heroObserver.observe(statsEl);
+
+  // ─── TILT EFFECT ON PROJECT CARDS ────────────────────
+  document.querySelectorAll('.proj-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width  - .5;
+      const y = (e.clientY - r.top)  / r.height - .5;
+      card.style.transform = `translateY(-6px) rotateY(${x * 6}deg) rotateX(${-y * 4}deg)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+    });
+  });
+</script>
+</body>
+</html>
